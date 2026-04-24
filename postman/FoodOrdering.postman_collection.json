@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "Food Ordering Backend",
+    "_postman_id": "c6b0c8e2-2f2a-4a9e-9f2b-000000000001",
+    "description": "Collection for registering, logging in (JWT), refreshing tokens, viewing current user, and CRUD on foods.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" },
+    { "key": "access_token", "value": "", "type": "string" },
+    { "key": "refresh_token", "value": "", "type": "string" },
+    { "key": "food_id", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin1\",\n  \"email\": \"a@a.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/register/", "host": ["{{base_url}}"], "path": ["api", "register", ""] }
+          }
+        },
+        {
+          "name": "Login (Obtain Tokens)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin1\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/token/", "host": ["{{base_url}}"], "path": ["api", "token", ""] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Set access & refresh tokens', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.collectionVariables.set('access_token', json.access || '');",
+                  "  pm.collectionVariables.set('refresh_token', json.refresh || '');",
+                  "  pm.expect(pm.collectionVariables.get('access_token')).to.not.be.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/token/refresh/", "host": ["{{base_url}}"], "path": ["api", "token", "refresh", ""] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Update access token', function () {",
+                  "  var json = pm.response.json();",
+                  "  if (json.access) { pm.collectionVariables.set('access_token', json.access); }",
+                  "  pm.expect(pm.collectionVariables.get('access_token')).to.not.be.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Me (Current User)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/me/", "host": ["{{base_url}}"], "path": ["api", "me", ""] }
+          }
+        }
+      ]
+    },
+    {/*  */
+      "name": "Foods",
+      "item": [
+        {
+          "name": "List Foods (Public)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/foods/", "host": ["{{base_url}}"], "path": ["api", "foods", ""] }
+          }
+        },
+        {
+          "name": "Create Food (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Item\",\n  \"description\": \"Created from Postman\",\n  \"price\": 99.99,\n  \"image_url\": \"https://images.unsplash.com/photo-1604908553861-64e56819794b?w=800&q=60\",\n  \"is_available\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/foods/", "host": ["{{base_url}}"], "path": ["api", "foods", ""] }
+          }
+        },
+        {
+          "name": "Update Food (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Item\",\n  \"description\": \"Updated via Postman\",\n  \"price\": 79.99,\n  \"image_url\": \"https://images.unsplash.com/photo-1604908177331-7c65f7d5d6aa?w=800&q=60\",\n  \"is_available\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/foods/{{food_id}}/", "host": ["{{base_url}}"], "path": ["api", "foods", "{{food_id}}", ""] }
+          }
+        },
+        {
+          "name": "Delete Food (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/api/foods/{{food_id}}/", "host": ["{{base_url}}"], "path": ["api", "foods", "{{food_id}}", ""] }
+          }
+        }
+      ]
+    }
+  ]
+}
